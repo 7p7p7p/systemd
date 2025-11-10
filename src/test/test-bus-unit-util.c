@@ -478,6 +478,11 @@ TEST(execute_properties) {
                         "CPUAffinity=0,2,4,6",
                         "CPUAffinity=1",
 
+                        "CPUAffinitySMT=true",
+                        "CPUAffinitySMT=false",
+                        "CPUAffinitySMT=yes",
+                        "CPUAffinitySMT=no",
+
                         "NUMAPolicy=default",
                         "NUMAPolicy=preferred",
                         "NUMAPolicy=bind",

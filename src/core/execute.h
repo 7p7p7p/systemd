@@ -213,6 +213,7 @@ typedef struct ExecContext {
         CPUSet cpu_set;
         NUMAPolicy numa_policy;
         bool cpu_affinity_from_numa;
+        bool cpu_affinity_smt;
 
         ExecInput std_input;
         ExecOutput std_output;

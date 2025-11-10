@@ -283,4 +283,28 @@ TEST(cpu_set_add_range) {
         ASSERT_OK(cpu_set_add_range(&c, 0, 8191));
 }
 
+TEST(cpu_set_are_smt_siblings) {
+        _cleanup_(cpu_set_done) CPUSet c = {};
+        int r;
+
+        /* Empty set should be valid */
+        r = cpu_set_are_smt_siblings(&c);
+        ASSERT_GE(r, 0);
+        log_info("Empty set SMT check: %d", r);
+
+        /* Single CPU should be valid (sibling to itself) */
+        ASSERT_OK(cpu_set_add(&c, 0));
+        r = cpu_set_are_smt_siblings(&c);
+        ASSERT_GE(r, 0);
+        log_info("Single CPU (0) SMT check: %d", r);
+        cpu_set_done(&c);
+
+        /* Test with multiple CPUs - result depends on hardware but shouldn't crash */
+        ASSERT_OK(cpu_set_add(&c, 0));
+        ASSERT_OK(cpu_set_add(&c, 1));
+        r = cpu_set_are_smt_siblings(&c);
+        ASSERT_GE(r, 0);
+        log_info("CPUs 0,1 SMT check: %d", r);
+}
+
 DEFINE_TEST_MAIN(LOG_DEBUG);

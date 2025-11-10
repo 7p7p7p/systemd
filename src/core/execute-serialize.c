@@ -1998,6 +1998,10 @@ static int exec_context_serialize(const ExecContext *c, FILE *f) {
         if (r < 0)
                 return r;
 
+        r = serialize_bool_elide(f, "exec-context-cpu-affinity-smt", c->cpu_affinity_smt);
+        if (r < 0)
+                return r;
+
         if (c->timer_slack_nsec != NSEC_INFINITY) {
                 r = serialize_item_format(f, "exec-context-timer-slack-nsec", NSEC_FMT, c->timer_slack_nsec);
                 if (r < 0)
@@ -3013,6 +3017,11 @@ static int exec_context_deserialize(ExecContext *c, FILE *f) {
                         if (r < 0)
                                 return r;
                         c->cpu_affinity_from_numa = r;
+                } else if ((val = startswith(l, "exec-context-cpu-affinity-smt="))) {
+                        r = parse_boolean(val);
+                        if (r < 0)
+                                return r;
+                        c->cpu_affinity_smt = r;
                 } else if ((val = startswith(l, "exec-context-timer-slack-nsec="))) {
                         r = deserialize_usec(val, (usec_t *)&c->timer_slack_nsec);
                         if (r < 0)

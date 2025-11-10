@@ -29,6 +29,7 @@
 {{type}}.CPUSchedulingPriority,               config_parse_exec_cpu_sched_prio,                   0,                                  offsetof({{type}}, exec_context)
 {{type}}.CPUSchedulingResetOnFork,            config_parse_bool,                                  0,                                  offsetof({{type}}, exec_context.cpu_sched_reset_on_fork)
 {{type}}.CPUAffinity,                         config_parse_exec_cpu_affinity,                     0,                                  offsetof({{type}}, exec_context)
+{{type}}.CPUAffinitySMT,                      config_parse_exec_cpu_affinity_smt,                 0,                                  offsetof({{type}}, exec_context)
 {{type}}.NUMAPolicy,                          config_parse_numa_policy,                           0,                                  offsetof({{type}}, exec_context.numa_policy.type)
 {{type}}.NUMAMask,                            config_parse_numa_mask,                             0,                                  offsetof({{type}}, exec_context.numa_policy.nodes)
 {{type}}.UMask,                               config_parse_mode,                                  0,                                  offsetof({{type}}, exec_context.umask)

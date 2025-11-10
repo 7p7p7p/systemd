@@ -1853,8 +1853,78 @@ int config_parse_exec_cpu_affinity(
         }
 
         r = config_parse_unit_cpu_set(unit, filename, line, section, section_line, lvalue, ltype, rvalue, &c->cpu_set, userdata);
-        if (r > 0)
+        if (r > 0) {
                 c->cpu_affinity_from_numa = false;
+
+                /* If SMT validation is enabled, check that all CPUs are siblings */
+                if (c->cpu_affinity_smt) {
+                        r = cpu_set_are_smt_siblings(&c->cpu_set);
+                        if (r < 0) {
+                                _cleanup_free_ char *cpu_list = cpu_set_to_range_string(&c->cpu_set);
+                                log_syntax(unit, LOG_ERR, filename, line, r,
+                                           "Unable to determine SMT topology from /sys/devices/system/cpu/. "
+                                           "CPUAffinitySMT=true requires SMT topology validation but it failed: %m");
+                                return -EINVAL;
+                        }
+                        if (r == 0) {
+                                _cleanup_free_ char *cpu_list = cpu_set_to_range_string(&c->cpu_set);
+                                log_syntax(unit, LOG_ERR, filename, line, 0,
+                                           "CPUAffinity specifies CPUs %s but CPUAffinitySMT=true requires all CPUs to be SMT siblings.",
+                                           strnull(cpu_list));
+                                return -EINVAL;
+                        }
+                }
+        }
+
+        return 0;
+}
+
+int config_parse_exec_cpu_affinity_smt(
+                const char *unit,
+                const char *filename,
+                unsigned line,
+                const char *section,
+                unsigned section_line,
+                const char *lvalue,
+                int ltype,
+                const char *rvalue,
+                void *data,
+                void *userdata) {
+
+        ExecContext *c = ASSERT_PTR(data);
+        int r;
+
+        assert(filename);
+        assert(lvalue);
+        assert(rvalue);
+
+        r = parse_boolean(rvalue);
+        if (r < 0) {
+                log_syntax(unit, LOG_WARNING, filename, line, r,
+                           "Failed to parse boolean value for %s=, ignoring: %s", lvalue, rvalue);
+                return 0;
+        }
+
+        c->cpu_affinity_smt = r;
+
+        /* If SMT validation is now enabled and we have a CPU set, validate it */
+        if (r && c->cpu_set.set) {
+                int smt_r = cpu_set_are_smt_siblings(&c->cpu_set);
+                if (smt_r < 0) {
+                        _cleanup_free_ char *cpu_list = cpu_set_to_range_string(&c->cpu_set);
+                        log_syntax(unit, LOG_ERR, filename, line, smt_r,
+                                   "Unable to determine SMT topology from /sys/devices/system/cpu/. "
+                                   "CPUAffinitySMT=true requires SMT topology validation but it failed: %m");
+                        return -EINVAL;
+                }
+                if (smt_r == 0) {
+                        _cleanup_free_ char *cpu_list = cpu_set_to_range_string(&c->cpu_set);
+                        log_syntax(unit, LOG_ERR, filename, line, 0,
+                                   "CPUAffinity specifies CPUs %s but CPUAffinitySMT=true requires all CPUs to be SMT siblings.",
+                                   strnull(cpu_list));
+                        return -EINVAL;
+                }
+        }
 
         return 0;
 }

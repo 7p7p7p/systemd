@@ -8,6 +8,7 @@
 #include "bitfield.h"
 #include "cpu-set-util.h"
 #include "extract-word.h"
+#include "fileio.h"
 #include "log.h"
 #include "parse-util.h"
 #include "string-util.h"
@@ -358,6 +359,70 @@ int cpus_in_affinity_mask(void) {
         }
 }
 
+static int read_cpu_topology_file(unsigned cpu, const char *filename, char **ret) {
+        _cleanup_free_ char *path = NULL, *content = NULL;
+        int r;
+
+        assert(filename);
+        assert(ret);
+
+        if (asprintf(&path, "/sys/devices/system/cpu/cpu%u/topology/%s", cpu, filename) < 0)
+                return -ENOMEM;
+
+        r = read_one_line_file(path, &content);
+        if (r < 0)
+                return r;
+
+        *ret = TAKE_PTR(content);
+        return 0;
+}
+
+/* Check if all CPUs in the set are SMT siblings. Returns 1 if siblings, 0 if not, negative on error. */
+int cpu_set_are_smt_siblings(const CPUSet *c) {
+        _cleanup_free_ char *first_siblings = NULL;
+        size_t first_cpu = SIZE_MAX;
+        int r;
+
+        assert(c);
+
+        if (!c->set)
+                return 0; /* Empty set is valid */
+
+        /* Find the first CPU in the set */
+        for (size_t i = 0; i < c->allocated * 8; i++) {
+                if (CPU_ISSET_S(i, c->allocated, c->set)) {
+                        first_cpu = i;
+                        break;
+                }
+        }
+
+        if (first_cpu == SIZE_MAX)
+                return 0; /* Empty set */
+
+        /* Read the thread_siblings_list for the first CPU */
+        r = read_cpu_topology_file(first_cpu, "thread_siblings_list", &first_siblings);
+        if (r < 0) {
+                /* If we can't read topology info, fail validation - don't assume anything */
+                return r;
+        }
+
+        /* Parse the siblings list and create a CPUSet */
+        _cleanup_(cpu_set_done) CPUSet siblings = {};
+        r = parse_cpu_set(first_siblings, &siblings);
+        if (r < 0)
+                return r;
+
+        /* Check if all CPUs in our set are in the siblings set */
+        for (size_t i = 0; i < c->allocated * 8; i++) {
+                if (CPU_ISSET_S(i, c->allocated, c->set)) {
+                        if (!CPU_ISSET_S(i, siblings.allocated, siblings.set))
+                                return 0; /* Not all CPUs are siblings */
+                }
+        }
+
+        return 1; /* All CPUs are siblings */
+}
+
 int cpu_set_to_dbus(const CPUSet *c, uint8_t **ret, size_t *ret_size) {
         assert(c);
         assert(ret);
@@ -394,3 +459,5 @@ int cpu_set_from_dbus(const uint8_t *bits, size_t size, CPUSet *ret) {
         *ret = TAKE_STRUCT(c);
         return 0;
 }
+
+

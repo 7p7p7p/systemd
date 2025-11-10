@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+[Unit]
+Description=Test for CPUAffinitySMT
+
+[Service]
+ExecStart=sh -c 'cat /proc/self/status | grep Cpus_allowed'
+# Test that CPUAffinitySMT parsing works - actual validation depends on hardware
+CPUAffinity=0,1
+CPUAffinitySMT=true

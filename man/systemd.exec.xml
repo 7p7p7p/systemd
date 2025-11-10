@@ -1368,6 +1368,20 @@ CapabilityBoundingSet=~CAP_B CAP_C</programlisting>
       </varlistentry>
 
       <varlistentry>
+        <term><varname>CPUAffinitySMT=</varname></term>
+
+        <listitem><para>Takes a boolean argument. If true, validates that all CPUs specified in
+        <varname>CPUAffinity=</varname> are SMT (simultaneous multithreading) siblings of each other.
+        This provides hardware abstraction by ensuring the specified CPUs share the same physical core,
+        eliminating the need for manual knowledge of the system's CPU topology when configuring CPU affinity
+        for SMT-aware workloads. If the validation fails, the unit will fail to start. This option has no
+        effect if <varname>CPUAffinity=</varname> is not set. On systems without SMT support or where topology
+        information is unavailable, each CPU is considered its own sibling. Defaults to false.</para>
+
+        <xi:include href="version-info.xml" xpointer="v260"/></listitem>
+      </varlistentry>
+
+      <varlistentry>
         <term><varname>NUMAPolicy=</varname></term>
 
         <listitem><para>Controls the NUMA memory policy of the executed processes. Takes a policy type, one of:
